@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>శుభ సమయం: పండుగ కౌంట్‌డౌన్ (Shubha Samayam: Festival Countdown)</title>
+    <!-- FIX: Corrected Tailwind CDN link -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+        // Firebase setup imports (Firebase సెటప్ దిగుమతులు)
+        // FIX: Corrected Firebase CDN links
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // IMPORTANT: Global variables required by the environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        
+        // Define Firebase instances outside of functions to be accessible globally
+        let auth = null;
+        let db = null;
+        let currentUserId = 'Initializing...';
+        
+        // Initialize Firebase and Auth
+        if (firebaseConfig) {
+            try {
+                setLogLevel('error'); // Set log level to prevent excessive console spam
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Sign in with custom token or anonymously
+                const signIn = async () => {
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                };
+
+                // Auth state change listener
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        currentUserId = user.uid;
+                    } else {
+                        currentUserId = 'Signed Out/Anonymous';
+                    }
+                    document.getElementById('user-id-display').textContent = `User ID: ${currentUserId}`;
+                });
+                
+                signIn();
+            } catch (error) {
+                console.error("Firebase initialization failed:", error);
+                document.getElementById('user-id-display').textContent = `Auth Error: ${error.message}`;
+            }
+        }
+        
+    </script>
+    <style>
+        /* Custom styles for South Indian aesthetic (దక్షిణ భారతీయ శైలికి అనుగుణంగా కస్టమ్ స్టైల్స్) */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        
+        :root {
+            --color-terracotta: #A52A2A; /* Deep Terracotta Red */
+            --color-gold: #FFD700;
+            --color-cream: #FFF8E1;
+            --color-dark-green: #38761D; /* Betel/Banana Leaf Green */
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--color-cream);
+            /* Subtle Kolam/Mandala pattern via CSS */
+            background-image: radial-gradient(var(--color-terracotta) 1px, transparent 1px);
+            background-size: 30px 30px;
+            background-repeat: repeat;
+        }
+
+        .countdown-card {
+            background-color: white;
+            border: 4px solid var(--color-dark-green);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease;
+        }
+
+        .countdown-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.08);
+        }
+
+        .header-bg {
+            background-color: var(--color-terracotta);
+            color: var(--color-gold);
+            text-shadow: 1px 1px 2px var(--color-dark-green);
+        }
+        
+        /* Modal Styles (మోడల్ స్టైల్స్) */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+
+        .modal-content {
+            background-color: var(--color-cream);
+            margin: 10% auto;
+            padding: 20px;
+            border: 4px solid var(--color-terracotta);
+            width: 90%;
+            max-width: 600px;
+            border-radius: 1rem;
+            animation-name: animatetop;
+            animation-duration: 0.4s
+        }
+
+        .close {
+            color: var(--color-terracotta);
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: #000;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        @keyframes animatetop {
+            from {top:-300px; opacity:0}
+            to {top:0; opacity:1}
+        }
+
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 4px solid var(--color-terracotta);
+            width: 24px;
+            height: 24px;
+            -webkit-animation: spin 2s linear infinite; /* Safari */
+            animation: spin 2s linear infinite;
+        }
+
+        @-webkit-keyframes spin {
+            0% { -webkit-transform: rotate(0deg); }
+            100% { -webkit-transform: rotate(360deg); }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- Header (శీర్షిక) -->
+        <header class="header-bg p-6 rounded-t-lg shadow-xl mb-6">
+            <h1 class="text-4xl sm:text-5xl font-extrabold text-center tracking-wider">
+                శుభ కౌంట్‌డౌన్ (Shubha Countdown)
+            </h1>
+            <p class="text-xl text-center mt-2 font-medium">
+                మన పండుగల కోసం సమయం (Time for our festivals)
+            </p>
+        </header>
+
+        <!-- Countdown Grid (కౌంట్‌డౌన్ గ్రిడ్) -->
+        <main id="countdown-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20">
+            <!-- Countdown Cards will be inserted here by JavaScript -->
+        </main>
+
+        <!-- Modal (మోడల్) for LLM output (LLM అవుట్‌పుట్ కోసం) -->
+        <div id="infoModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeModal()">&times;</span>
+                <h3 id="modalTitle" class="text-2xl font-bold text-[var(--color-dark-green)] mb-4"></h3>
+                <div id="modalContent" class="text-gray-700 leading-relaxed max-h-96 overflow-y-auto">
+                    <!-- Content will be loaded here (విషయం ఇక్కడ లోడ్ అవుతుంది) -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer for Auth Info (ఫుటర్) -->
+        <footer class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 text-xs p-2 text-center text-gray-500 shadow-lg">
+            <span id="user-id-display">Initializing...</span>
+        </footer>
+    </div>
+
+    <script>
+        // --- Gemini API Configuration and Utilities (జెమిని API కాన్ఫిగరేషన్ మరియు యుటిలిటీస్) ---
+        const API_KEY = ""; // Leave as-is (ఉన్నది ఉన్నట్లు ఉంచండి)
+        const GEMINI_FLASH_MODEL = "gemini-2.5-flash-preview-05-20";
+        const GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts";
+
+        // Exponential backoff utility for API calls (API కాల్స్ కోసం ఎక్స్‌పోనెన్షియల్ బ్యాక్‌ఆఫ్)
+        async function fetchWithRetry(url, options, maxRetries = 5) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) {
+                        return response;
+                    }
+                    if (response.status === 429) { // Rate limit error
+                        const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        continue;
+                    }
+                    throw new Error(`API call failed with status: ${response.status}`);
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error;
+                    const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+        }
+        
+        // --- Modal Control Functions (మోడల్ నియంత్రణ విధులు) ---
+        const infoModal = document.getElementById('infoModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalContent = document.getElementById('modalContent');
+
+        function openModal(title, contentHtml) {
+            modalTitle.textContent = title;
+            modalContent.innerHTML = contentHtml;
+            infoModal.style.display = 'block';
+        }
+
+        function closeModal() {
+            infoModal.style.display = 'none';
+        }
+        
+        // Close modal when user clicks outside of it (బయట క్లిక్ చేస్తే మోడల్ మూసివేయబడుతుంది)
+        window.onclick = function(event) {
+            if (event.target == infoModal) {
+                closeModal();
+            }
+        }
+        
+        // --- Gemini LLM Text Generation (జెమిని LLM టెక్స్ట్ జనరేషన్) ---
+
+        /**
+         * 1. Generates text content about a festival using the Gemini API (in English).
+         * @param {string} festivalName The name of the festival.
+         */
+        async function generateFestivalInfo(festivalName, buttonElement) {
+            const originalText = buttonElement.innerHTML;
+            buttonElement.innerHTML = '<div class="loader"></div>';
+            buttonElement.disabled = true;
+
+            // Query requests a concise English summary
+            const userQuery = `Provide a concise, informative summary of the South Indian festival "${festivalName}", including its history, significance, and rituals, in 5-6 sentences in English.`;
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_FLASH_MODEL}:generateContent?key=${API_KEY}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: {
+                    // System instruction specifies an English response
+                    parts: [{ text: "You are a friendly and knowledgeable cultural expert. Provide the response concisely and respectfully in English." }]
+                },
+                tools: [{ "google_search": {} }],
+                config: { temperature: 0.4 }
+            };
+
+            try {
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text || "Failed to fetch information. Please try again. (సమాచారాన్ని పొందడంలో లోపం సంభవించింది. దయచేసి మళ్లీ ప్రయత్నించండి.)";
+
+                // Basic Markdown to HTML conversion for display
+                const contentHtml = text.replace(/\n/g, '<p class="mt-2">');
+                const festivalTitle = festivalName.split('(')[0].trim();
+
+                openModal(`Festival Details: ${festivalTitle} (పండుగ వివరాలు)`, contentHtml);
+
+            } catch (error) {
+                console.error("Gemini API Error (Text):", error);
+                const festivalTitle = festivalName.split('(')[0].trim();
+                openModal(`Festival Details: ${festivalTitle} (పండుగ వివరాలు)`, `<p class="text-red-500">There was an issue loading data: ${error.message} (డేటా లోడ్ చేయడంలో సమస్య వచ్చింది)</p>`);
+            } finally {
+                buttonElement.innerHTML = originalText;
+                buttonElement.disabled = false;
+            }
+        }
+
+        // --- Gemini TTS Audio Generation (జెమిని TTS ఆడియో జనరేషన్) ---
+
+        /**
+         * 3. Generates and plays a unique song/chant snippet for a festival using the TTS API (in Telugu).
+         * @param {string} festivalName The name of the festival.
+         */
+        async function playFestivalSong(festivalName, buttonElement) {
+            const originalText = buttonElement.innerHTML;
+            buttonElement.innerHTML = '<div class="loader"></div>';
+            buttonElement.disabled = true;
+            
+            // Find the specific festival object to get the unique Telugu prompt
+            const festival = festivals.find(f => f.name === festivalName);
+            // Prompt is now in Telugu for Telugu audio output
+            const specificPrompt = festival.songPrompt || `దయచేసి పండుగ ${festivalName.split('(')[0].trim()} కోసం ఒక చిన్న భక్తి శ్లోకాన్ని తెలుగులో చెప్పండి.`;
+
+            const ttsPrompt = specificPrompt; 
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TTS_MODEL}:generateContent?key=${API_KEY}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: ttsPrompt }] }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        // Use a suitable voice for a devotional tone
+                        voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } 
+                    }
+                },
+                model: GEMINI_TTS_MODEL
+            };
+
+            try {
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/L16")) {
+                    const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                    if (!sampleRateMatch) throw new Error("Sample rate missing in mime type.");
+                    
+                    const sampleRate = parseInt(sampleRateMatch[1], 10);
+                    
+                    // Decode base64 to ArrayBuffer (బేస్64 ను ArrayBuffer గా మార్చడం)
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmData);
+                    
+                    // Convert PCM to WAV Blob (PCM ను WAV Blob గా మార్చడం)
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+                    
+                    // Play the audio (ఆడియో ప్లే చేయండి)
+                    const audio = new Audio(audioUrl);
+                    audio.play();
+                } else {
+                    throw new Error("Invalid or missing audio data in response.");
+                }
+
+            } catch (error) {
+                console.error("Gemini API Error (TTS):", error);
+                const festivalTitle = festivalName.split('(')[0].trim();
+                // Use a custom modal box to display the error
+                openModal(`Song Error: ${festivalTitle} (పాట లోపం)`, `<p class="text-red-500">Sorry, there was an issue loading the audio: ${error.message}</p>`);
+            } finally {
+                buttonElement.innerHTML = originalText;
+                buttonElement.disabled = false;
+            }
+        }
+
+        // Helper function to decode base64 (బేస్64 ను డీకోడ్ చేయడానికి సహాయక ఫంక్షన్)
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        // Helper function to convert PCM to WAV (PCM ను WAV గా మార్చడానికి సహాయక ఫంక్షన్)
+        function pcmToWav(pcm16, sampleRate) {
+            const numChannels = 1;
+            const bytesPerSample = 2; // Int16
+            const blockAlign = numChannels * bytesPerSample;
+            const byteRate = sampleRate * blockAlign;
+            const dataSize = pcm16.byteLength;
+            const buffer = new ArrayBuffer(44 + dataSize);
+            const view = new DataView(buffer);
+
+            /* RIFF identifier */
+            writeString(view, 0, 'RIFF');
+            /* file length */
+            view.setUint32(4, 36 + dataSize, true);
+            /* RIFF type */
+            writeString(view, 8, 'WAVE');
+            /* format chunk identifier */
+            writeString(view, 12, 'fmt ');
+            /* format chunk length */
+            view.setUint32(16, 16, true);
+            /* sample format (1 for PCM) */
+            view.setUint16(20, 1, true);
+            /* number of channels */
+            view.setUint16(22, numChannels, true);
+            /* sample rate */
+            view.setUint32(24, sampleRate, true);
+            /* byte rate (sample rate * block align) */
+            view.setUint32(28, byteRate, true);
+            /* block align (num channels * bytes per sample) */
+            view.setUint16(32, blockAlign, true);
+            /* bits per sample */
+            view.setUint16(34, 16, true);
+            /* data chunk identifier */
+            writeString(view, 36, 'data');
+            /* data chunk length */
+            view.setUint32(40, dataSize, true);
+
+            // Write PCM data
+            const pcmBytes = new Uint8Array(pcm16.buffer);
+            for (let i = 0; i < dataSize; i++) {
+                view.setUint8(44 + i, pcmBytes[i]);
+            }
+
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+        
+        // --- Festival Data and Logic (పండుగ డేటా మరియు లాజిక్) ---
+
+        // Define the list of festivals with their typical month/day 
+        const festivals = [
+            { name: "దీపావళి (Deepavali / Diwali)", month: 10, day: 20, songPrompt: "దయచేసి ఉల్లాసంగా చెప్పండి: దీపావళి శుభాకాంక్షలు! మీ జీవితం వెలుగులతో, సంపదతో నిండాలి." },
+            { name: "సంక్రాంతి (Sankranti / Pongal)", month: 1, day: 15, songPrompt: "రైతు దీవెన రూపంలో చెప్పండి: సూర్య భగవాన్ కి జై! ఈ సంవత్సరం పంట సమృద్ధిగా ఉండాలి." },
+            { name: "మహా శివరాత్రి (Maha Shivaratri)", month: 3, day: 10, offset: -15, songPrompt: "నెమ్మదిగా, భక్తితో పఠించండి: ఓం నమః శివాయ, శివ శంకర హర హర." },
+            { name: "హోళీ (Holi)", month: 3, day: 14, songPrompt: "ఉత్సాహంగా చెప్పండి: హ్యాపీ హోళీ! మీ జీవితం ఈ పండుగ వలె రంగులమయం కావాలి." },
+            { name: "ఉగాది (Ugadi)", month: 3, day: 21, songPrompt: "సంతోషంగా చెప్పండి: ఉగాది శుభాకాంక్షలు! జీవితంలోని షడ్రుచులు కొత్త సంవత్సరానికి స్వాగతం." },
+            { name: "శ్రీరామ నవమి (Sri Rama Navami)", month: 3, day: 28, songPrompt: "భక్తితో పఠించండి: జై శ్రీరామ్! సీతారామ కళ్యాణం చూతము రారండి." },
+            { name: "హనుమాన్ జయంతి (Hanuman Jayanti)", month: 4, day: 23, songPrompt: "బలంతో చెప్పండి: జై హనుమాన్ జ్ఞాన గుణ సాగర్." },
+            { name: "బోనాలు (Bonalu)", month: 7, day: 20, songPrompt: "భక్తురాలిగా సమర్పణ చేస్తూ చెప్పండి: అమ్మ, తల్లియా, ఊరునేలు. బోనాలు జాతర, జై జై మాతా." },
+            { name: "వరలక్ష్మి వ్రతం (Varalakshmi Vratam)", month: 8, day: 1, songPrompt: "నిశ్శబ్ద భక్తితో చెప్పండి: ఓం శ్రీ మహాలక్ష్మియే నమః." },
+            { name: "కృష్ణ జన్మాష్టమి (Krishna Janmashtami)", month: 8, day: 15, songPrompt: "మధురంగా చెప్పండి: జై శ్రీ కృష్ణ! నందగోపాల్, మురళీ మనోహర్." },
+            { name: "వినాయక చవితి (Vinayaka Chavithi / Ganesh Chaturthi)", month: 9, day: 5, songPrompt: "బిగ్గరగా పఠించండి: గణపతి బప్పా మోర్యా! మంగళ మూర్తి మోర్యా!" },
+            { name: "రక్షా బంధన్ (Raksha Bandhan / Rakhi)", month: 8, day: 19, songPrompt: "ప్రేమతో చెప్పండి: రక్షా బంధన్ శుభాకాంక్షలు, ప్రియమైన సోదరా/సోదరీ. మన బంధం ఎల్లప్పుడూ బలంగా ఉండాలి." },
+            { name: "దసరా (Dussehra / Vijayadashami)", month: 10, day: 2, songPrompt: "విజయోత్సాహంతో చెప్పండి: జై మాతా దీ! చెడుపై మంచి సాధించిన విజయం." },
+            { name: "బతుకమ్మ (Bathukamma)", month: 10, day: 2, offset: -7, songPrompt: "లయబద్ధంగా చెప్పండి: బతుకమ్మ, బతుకమ్మ ఉయ్యాల." },
+            { name: "నవరాత్రి (Navaratri)", month: 10, day: 2, offset: -9, songPrompt: "భక్తితో చెప్పండి: జై అంబా మా. ఈ తొమ్మిది రాత్రులు శాంతిని ఇవ్వాలి." }
+        ];
+
+        // Helper function to calculate the next upcoming date for a festival
+        function getUpcomingDate(fest) {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            
+            // Note: JavaScript months are 0-indexed (Jan=0, Dec=11)
+            const targetMonth = fest.month - 1; 
+            const targetDay = fest.day + (fest.offset || 0);
+
+            // 1. Try setting the date for the current year
+            let targetDate = new Date(currentYear, targetMonth, targetDay, 0, 0, 0);
+
+            // If the date has already passed this year, set it for the next year
+            if (targetDate.getTime() < now.getTime()) {
+                targetDate = new Date(currentYear + 1, targetMonth, targetDay, 0, 0, 0);
+            }
+            
+            // Special handling for Jan/Feb holidays to ensure they don't skip a year unnecessarily.
+            // (e.g., if today is Dec 2025, Sankranti 2026 should be picked, not 2027)
+            if (fest.month <= 2 && now.getMonth() >= 9 && targetDate.getFullYear() > currentYear + 1) {
+                 targetDate = new Date(currentYear + 1, targetMonth, targetDay, 0, 0, 0);
+            }
+
+            return targetDate;
+        }
+
+        // Function to update the countdown timer for a single festival
+        function updateCountdown(festival, elementId) {
+            const now = new Date().getTime();
+            const targetDate = getUpcomingDate(festival);
+            let distance = targetDate.getTime() - now;
+
+            const countdownElement = document.getElementById(elementId);
+            if (!countdownElement) return;
+
+            // Time calculations for days, hours, minutes and seconds
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            if (distance < 0) {
+                // If the countdown is missed by a very short margin, display today's celebration.
+                if (Math.abs(distance) < 24 * 60 * 60 * 1000) { // If it passed in the last 24 hours
+                     countdownElement.querySelector('.timer-display').innerHTML = `
+                        <div class="text-center p-4 bg-yellow-100 border-2 border-yellow-500 rounded-lg">
+                            <span class="text-3xl font-bold text-red-600 animate-pulse">శుభాకాంక్షలు!</span> 
+                            <span class="text-xl block text-gray-800">Happy ${festival.name.split('(')[0].trim()}!</span>
+                            <span class="text-sm text-gray-600">Countdown reset for next year!</span>
+                        </div>
+                    `;
+                } else {
+                    // This should ideally not happen if getUpcomingDate is perfect, but for safety:
+                    countdownElement.querySelector('.timer-display').innerHTML = `<span class="text-xl text-red-500">Calculating next date...</span>`;
+                }
+                clearInterval(countdownElement.timer); // Stop the interval for this festival
+                
+                // Immediately calculate the next date and start new countdown
+                setTimeout(() => {
+                    const nextUpcomingDate = getUpcomingDate(festival); // Get the next occurrence
+                    countdownElement.setAttribute('data-target', nextUpcomingDate.getTime());
+                    startCountdown(festival);
+                }, 1000); 
+
+            } else if (days < 1) {
+                 // Less than 24 hours remaining, highlight the time (but still show seconds clearly)
+                 countdownElement.querySelector('.timer-display').innerHTML = `
+                    <div class="flex justify-around items-center p-2 rounded-lg bg-green-50/50">
+                        <div class="flex flex-col items-center">
+                            <span class="text-3xl font-extrabold text-red-800">${hours.toString().padStart(2, '0')}</span>
+                            <span class="text-xs uppercase text-red-800 font-medium">గంటలు (Hrs)</span>
+                        </div>
+                        <span class="text-3xl font-extrabold text-red-800">:</span>
+                        <div class="flex flex-col items-center">
+                            <span class="text-3xl font-extrabold text-red-800">${minutes.toString().padStart(2, '0')}</span>
+                            <span class="text-xs uppercase text-red-800 font-medium">నిమిషాలు (Min)</span>
+                        </div>
+                        <span class="text-3xl font-extrabold text-red-800">:</span>
+                        <div class="flex flex-col items-center">
+                            <span class="text-3xl font-extrabold text-red-800">${seconds.toString().padStart(2, '0')}</span>
+                            <span class="text-xs uppercase text-red-800 font-medium">సెకన్లు (Sec)</span>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Standard countdown display now includes seconds and uses a fixed grid for alignment.
+                countdownElement.querySelector('.timer-display').innerHTML = `
+                    <div class="grid grid-cols-4 gap-2 text-center">
+                        <div class="flex flex-col items-center p-1">
+                            <span class="text-3xl font-bold text-[var(--color-terracotta)]">${days}</span>
+                            <span class="text-xs uppercase text-gray-600">రోజులు (Days)</span>
+                        </div>
+                        <div class="flex flex-col items-center p-1">
+                            <span class="text-3xl font-bold text-[var(--color-terracotta)]">${hours.toString().padStart(2, '0')}</span>
+                            <span class="text-xs uppercase text-gray-600">గంటలు (Hrs)</span>
+                        </div>
+                        <div class="flex flex-col items-center p-1">
+                            <span class="text-3xl font-bold text-[var(--color-terracotta)]">${minutes.toString().padStart(2, '0')}</span>
+                            <span class="text-xs uppercase text-gray-600">నిమిషాలు (Min)</span>
+                        </div>
+                         <div class="flex flex-col items-center p-1">
+                            <span class="text-3xl font-bold text-[var(--color-terracotta)]">${seconds.toString().padStart(2, '0')}</span>
+                            <span class="text-xs uppercase text-gray-600">సెకన్లు (Sec)</span>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Function to set up the card and start the countdown
+        function startCountdown(festival) {
+            const grid = document.getElementById('countdown-grid');
+            const targetDate = getUpcomingDate(festival);
+            const elementId = festival.name.replace(/[^a-zA-Z0-9]/g, '');
+
+            // Create the card element (కార్డ్ ఎలిమెంట్ సృష్టించండి)
+            const card = document.createElement('div');
+            card.className = 'countdown-card p-5 rounded-xl transition duration-300 hover:shadow-2xl flex flex-col justify-between';
+            card.id = elementId; // Set ID on the card itself
+            card.innerHTML = `
+                <div>
+                    <div class="flex items-center justify-between mb-4 border-b pb-2 border-dashed border-[var(--color-dark-green)]">
+                        <h2 class="text-xl font-bold text-[var(--color-dark-green)]">
+                            ${festival.name}
+                        </h2>
+                        <span class="text-sm font-medium text-gray-500">
+                            ${targetDate.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                        </span>
+                    </div>
+                    <div class="timer-display" data-target="${targetDate.getTime()}">
+                        <div class="text-center py-4">Loading countdown...</div>
+                    </div>
+                </div>
+
+                <!-- Gemini Features (జెమిని ఫీచర్స్) -->
+                <div class="mt-4 pt-4 border-t border-gray-100 flex flex-col space-y-3">
+                    <button 
+                        class="bg-[var(--color-terracotta)] hover:bg-red-800 text-white font-bold py-2 px-4 rounded-full transition duration-150 shadow-md text-sm"
+                        onclick="generateFestivalInfo('${festival.name}', this)">
+                        ✨ Learn About This Festival (తెలుసుకోండి)
+                    </button>
+                    
+                    <button 
+                        class="bg-[var(--color-dark-green)] hover:bg-green-800 text-white font-bold py-2 px-4 rounded-full transition duration-150 shadow-md text-sm"
+                        onclick="playFestivalSong('${festival.name}', this)">
+                        🎶 Play Telugu Chant (పాట వినండి)
+                    </button>
+                </div>
+            `;
+            grid.appendChild(card);
+            
+            // Start the timer and save the interval ID for later clearing
+            const timer = setInterval(() => updateCountdown(festival, elementId), 1000);
+            document.getElementById(elementId).timer = timer; // Attach timer ID to the card element
+            updateCountdown(festival, elementId); // Initial call
+        }
+
+        // --- Initialization (ప్రారంభం) ---
+
+        window.onload = function () {
+            // Sort festivals to show the closest one first
+            festivals.sort((a, b) => {
+                return getUpcomingDate(a).getTime() - getUpcomingDate(b).getTime();
+            });
+
+            festivals.forEach(fest => startCountdown(fest));
+        };
+    </script>
+</body>
+</html>
